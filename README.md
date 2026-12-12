@@ -16,7 +16,7 @@ This [repository](https://github.com/anubhab001/baksheesh) contains source-codes
 ## Notes ##
 1. Zorro and Gift heritage generate identical test cases.
 2. A minor discrepancy was missed while generating test cases for the cipher, as the plaintext and the key are read left-to-right whereas the ciphertext is written right-to-left. The test cases are kept in this form for historical reasons; the left-to-right ciphertext is equally valid and may be used without reservation (see `reference/README.md`).
-3. The bit permutation is generated from the GIFT-128 bit permutation by renumbering the bits within each nibble (SBox bits numbered 3, 2, 1, 0 instead of 0, 1, 2, 3), following Remark 1 of [ePrint 2024/1801](https://eprint.iacr.org/2024/1801). With the SBox encoded accordingly the two give the same cipher, as `reference/baksheesh_gift.py` checks on the test vectors; the fix-slice codes use the GIFT-128 form.
+3. The bit permutation is generated from the GIFT-128 bit permutation by renumbering the bits within each nibble in decreasing instead of increasing order, following Remark 1 of [ePrint 2024/1801](https://eprint.iacr.org/2024/1801). With the SBox encoded accordingly the two give the same cipher, as `reference/baksheesh_gift.py` checks on the test vectors; the fix-slice codes use the GIFT-128 form.
 
 ## Acknowledgment ##
 We thank Yong Liu (University of Chinese Academy of Sciences, Beijing, PR China) for taking interest in our cipher and providing valuable feedback on the specification.

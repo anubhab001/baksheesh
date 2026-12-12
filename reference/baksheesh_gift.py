@@ -1,7 +1,7 @@
 """
 BAKSHEESH (GIFT heritage) under two descriptions of the same bit permutation.
 
-Description A numbers the bits of a nibble least significant first and uses the GIFT-128 permutation table, so the round constant taps are 8, 13, 19, 35, 67 and 106. Description B numbers the bits most significant first and uses the table of https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH, so the taps are 11, 14, 16, 32, 64 and 105. The two descriptions are checked to give the same ciphertext on every test vector of the specification.
+Description A numbers the bits of a nibble least significant first and uses the GIFT-128 permutation table, so the round constant taps are 8, 13, 19, 35, 67 and 106. Description B numbers the bits most significant first and uses the table of the C++ code of Peng, Liu and Sun, https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH/blob/main/main.cpp (which also runs the two permutations), so the taps are 11, 14, 16, 32, 64 and 105. The two descriptions are checked to give the same ciphertext on every test vector of the specification.
 """
 
 from typing import List, Sequence
