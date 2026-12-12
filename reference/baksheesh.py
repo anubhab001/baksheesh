@@ -1,8 +1,7 @@
 """
-BAKSHEESH Reference Implementation (Canonical Permutation)
+BAKSHEESH reference implementation (GIFT heritage).
 
-This is the canonical BAKSHEESH cipher implementation using the C++-matching
-bit permutation. All test vectors are from designR.tex specification.
+The bit permutation is written in the convention of the supplementary material of Peng, Liu and Sun, https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH (the equivalent GIFT-128 form is in baksheesh_gift.py). The test vectors are those of the specification.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from typing import Iterable, List, Sequence
 LS_sbox = (3, 0, 6, 13, 11, 5, 8, 14, 12, 15, 9, 2, 4, 10, 7, 1)
 LS_inv_sbox = (1, 15, 11, 0, 12, 5, 2, 14, 6, 10, 13, 4, 8, 3, 7, 9)
 
-# Canonical bit-permutation (C++-matching)
+# Bit permutation, in the convention of https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH
 PLAYER = (
     96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35,
     100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39,
@@ -300,7 +299,7 @@ def hex_to_nibbles(hex_str: str) -> List[int]:
 
 
 if __name__ == '__main__':
-    # Test vectors from designR.tex
+    # Test vectors of the specification
     TEST_VECTORS = [
         {
             'plaintext': '00000000000000000000000000000000',
