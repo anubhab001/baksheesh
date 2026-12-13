@@ -15,7 +15,7 @@ This [repository](https://github.com/anubhab001/baksheesh) contains source-codes
 
 ## Notes ##
 1. Zorro and Gift heritage generate identical test cases.
-2. In the test cases the plaintext and the key are read left-to-right and the ciphertext right-to-left; the left-to-right ciphertext is equally valid (see [reference](reference/README.md)).
+2. In the test cases the plaintext and the key are read left-to-right and the ciphertext right-to-left; the left-to-right ciphertext is equally valid, as shown in the [round-by-round example](reference/README.md).
 3. The bit permutation is the GIFT-128 one with the bits of each nibble reversed, following the advice in [Sun et al.'s code](https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH/blob/main/main.cpp); [baksheesh_gift.py](reference/baksheesh_gift.py) runs both forms. The fix-slice codes use the GIFT-128 bit permutation for simplicity.
 
 ## Acknowledgment ##
