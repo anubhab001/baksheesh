@@ -1,20 +1,11 @@
-"""
-BAKSHEESH Zorro with 128×128 Binary T-matrix
-
-Architecture:
-1. Apply 3-bit S-box to all 32 nibbles (lower 3 bits of each)
-2. Combine with x3 bits using 128×128 binary T-matrix (linear transformation)
-
-"""
+"""BAKSHEESH (ZORRO heritage): 3-bit SBox on lower 3 bits of each nibble, then 128x128 binary matrix T."""
 
 from typing import List, Sequence
 
-# 3-bit S-box (nonlinear, secret)
+# 3-bit SBox
 SBOX_3BIT = [1, 0, 3, 6, 5, 2, 4, 7]
 
-# 128×128 Binary T-matrix (linear transformation over GF(2))
-# This matrix combines outputs from 32× 3-bit S-boxes (96 bits) + 32× x3 bits (32 bits) → 128 output bits
-# The matrix is block-diagonal with 32 copies of the 4×4 sub-matrix
+# T: block-diagonal, 32 copies of T4
 TMATRIX_4x4 = [
     [1, 1, 0, 0],  # y3 = x3 ⊕ z2
     [1, 0, 1, 0],  # y2 = x3 ⊕ z1
@@ -22,37 +13,18 @@ TMATRIX_4x4 = [
     [1, 0, 1, 1],  # y0 = x3 ⊕ z1 ⊕ z0
 ]
 
-# Bit-permutation (Canonical BAKSHEESH Zorro permutation)
-player = (
-    96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35,
-    100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39,
-    104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43,
-    108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47,
-    112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51,
-    116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55,
-    120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59,
-    124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63,
-)
+# Bit permutation
+player = (96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35, 100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39, 104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43, 108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47, 112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51, 116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55, 120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59, 124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63)
 
 # Round constants
-RC = (
-    2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31,
-    14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8,
-)
+RC = (2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8)
 const_loc = (11, 14, 16, 32, 64, 105)
 
 N_rounds = 35
 
 
 def apply_sbox_layer(state_nibbles: Sequence[int]) -> List[int]:
-    """
-    Apply 3-bit S-box layer to all 32 nibbles, then combine with T-matrix.
-    
-    This implementation applies the 128×128 T-matrix to the entire state:
-    - Extract x3 bits from all 32 nibbles (32 bits)
-    - Apply 3-bit S-box to lower 3 bits of all 32 nibbles (96 bits output)
-    - Combine with 128×128 T-matrix: [x3_0, z2_0, z1_0, z0_0, x3_1, z2_1, ..., z0_31]
-    """
+    """Apply 3-bit SBox to all nibbles, then T."""
     output_nibbles = []
     
     for nibble in state_nibbles:
@@ -62,7 +34,7 @@ def apply_sbox_layer(state_nibbles: Sequence[int]) -> List[int]:
         x2 = (nibble >> 2) & 1
         x3 = (nibble >> 3) & 1
         
-        # Stage 1: Apply 3-bit S-box to lower 3 bits
+        # Stage 1: Apply 3-bit SBox to lower 3 bits
         inp_3bit = (x2 << 2) | (x1 << 1) | x0
         s3_out = SBOX_3BIT[inp_3bit]
         
@@ -88,19 +60,7 @@ def apply_sbox_layer(state_nibbles: Sequence[int]) -> List[int]:
 
 
 def apply_sbox_layer_explicit_128x128(state_nibbles: Sequence[int]) -> List[int]:
-    """
-    Alternative implementation showing explicit 128×128 matrix structure.
-    
-    The 128×128 T-matrix is block-diagonal:
-    T = diag(T_4x4, T_4x4, ..., T_4x4)  [32 blocks]
-    
-    Input vector layout (128 bits):
-      [x3_0, z2_0, z1_0, z0_0, x3_1, z2_1, z1_1, z0_1, ..., x3_31, z2_31, z1_31, z0_31]
-    
-    Output vector layout (128 bits):
-      [y3_0, y2_0, y1_0, y0_0, y3_1, y2_1, y1_1, y0_1, ..., y3_31, y2_31, y1_31, y0_31]
-    
-    """
+    """Same as apply_sbox_layer, with T as an explicit 128x128 matrix on (x3, z2, z1, z0) of every nibble."""
     # Build 128-bit input vector
     input_bits = []
     for nibble in state_nibbles:
@@ -109,7 +69,7 @@ def apply_sbox_layer_explicit_128x128(state_nibbles: Sequence[int]) -> List[int]
         x2 = (nibble >> 2) & 1
         x3 = (nibble >> 3) & 1
         
-        # Apply 3-bit S-box
+        # Apply 3-bit SBox
         inp_3bit = (x2 << 2) | (x1 << 1) | x0
         s3_out = SBOX_3BIT[inp_3bit]
         
@@ -269,18 +229,7 @@ def expand_subkeys(key: Sequence[int], rounds: int = N_rounds) -> List[List[int]
 
 def encrypt(key: Sequence[int], pt: Sequence[int], no_of_rounds: int = N_rounds, 
             use_explicit: bool = False) -> List[int]:
-    """
-    Encrypt plaintext with BAKSHEESH Zorro using 128×128 T-matrix.
-    
-    Args:
-        key: 32 nibbles (128-bit key)
-        pt: 32 nibbles (128-bit plaintext)
-        no_of_rounds: Number of rounds (default 35)
-        use_explicit: If True, use explicit 128×128 matrix formulation
-    
-    Returns:
-        32 nibbles (128-bit ciphertext)
-    """
+    """Encrypt 32 plaintext nibbles under 32 key nibbles; use_explicit selects the explicit 128x128 T."""
     if len(key) != 32:
         raise ValueError("Key must be 32 nibbles")
     if len(pt) != 32:
@@ -321,7 +270,7 @@ def hex_to_nibbles(hex_str: str) -> List[int]:
 if __name__ == '__main__':
     print("=" * 70)
     
-    # Test vectors from designR.tex
+    # Test vectors
     test_vectors = [
         {
             'plaintext': '00000000000000000000000000000000',

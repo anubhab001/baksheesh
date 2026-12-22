@@ -1,16 +1,5 @@
 /*
- * This implementation is based on the Fixslicing method described in the paper:
- * "Fixslicing: A New GIFT Representation" by Aadil A. and Thomas Peyrin.
- *
- * The paper can be found at: https://eprint.iacr.org/2020/412.pdf
- *
- * The code repository for the reference implementation can be found at:
- * https://github.com/aadomn/gift
- *
- * The encryption functions have been adapted based on the
- * techniques outlined in the paper and its reference implementation.
- *
- * Note: Further optimization for performance may be required for key schedule.
+ * Adapted from "Fixslicing: A New GIFT Representation" by Adomnicai, Najm and Peyrin (https://eprint.iacr.org/2020/412) and https://github.com/aadomn/gift.
  */
 
 #include <stdio.h>
@@ -425,7 +414,7 @@ int main() {
         printf("Plaintext: ");
         print_hex(plaintext[i], BLOCK_SIZE);
         
-        // Generate round keys (Needs optimization for performance)
+        // Round keys
         KeySchedule(key[i], SubKey);
         roundkey_packing(SubKey, rkey);
         

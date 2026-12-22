@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
-BAKSHEESH Round Constants Generator
-
-Hardware-style construction, matching the specification:
+BAKSHEESH round constants:
 - 5-bit LFSR with right-shift operation
 - Feedback polynomial: x^5 + x^2 + 1 (taps at positions 2 and 0)
 - Initialisation: 00001
@@ -13,7 +11,7 @@ Hardware-style construction, matching the specification:
 def generate_baksheesh_round_constants_lfsr():
     round_constants = []
     
-    # Initialize LFSR to 00001 (as per specification)
+    # LFSR starts at 00001
     lfsr = 0b00001
     toggle = 0  # Start with toggle = 0
     
@@ -24,7 +22,7 @@ def generate_baksheesh_round_constants_lfsr():
         
         print(f"Round {round_num:2d}: LFSR=0b{lfsr:05b}, Toggle={toggle}, RC={round_constant:2d}")
         
-        # Update LFSR using right-shift with feedback polynomial x^2 + 1
+        # Update LFSR using right-shift with feedback polynomial x^5 + x^2 + 1
         feedback = ((lfsr >> 2) & 1) ^ ((lfsr >> 0) & 1)  # x^2 + x^0
         lfsr = (feedback << 4) | (lfsr >> 1)  # Right shift, feedback to MSB
         lfsr &= 0x1F  # Keep 5 bits

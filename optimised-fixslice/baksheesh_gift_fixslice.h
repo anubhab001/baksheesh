@@ -1,8 +1,5 @@
 /*
- * BAKSHEESH-GIFT Heritage Fixslice Implementation
- * 
- * Optimized fixslice implementation using correct BAKSHEESH S-box from existing implementation
- * This uses the GIFT heritage S-box structure (4-bit) with BAKSHEESH specifications
+ * BAKSHEESH (GIFT heritage) fix-slice implementation
  */
 
 #ifndef BAKSHEESH_GIFT_FIXSLICE_H

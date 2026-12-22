@@ -1,12 +1,10 @@
 /*
- * BAKSHEESH-GIFT Heritage Fixslice Implementation
- * 
- * Optimized implementation using correct BAKSHEESH S-box
+ * BAKSHEESH (GIFT heritage) fix-slice implementation
  */
 
 #include "baksheesh_gift_fixslice.h"
 
-// Round constants for BAKSHEESH (same as in existing implementation)
+// Round constants
 int baksheesh_rconst[35] = {2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8};
 
 // Reverse the 32-nibble order of a 16-byte value to match the BAKSHEESH byte convention
@@ -101,7 +99,7 @@ int baksheesh_gift_encrypt_ecb(u8* ctext, const u8* ptext, u32 ptext_len, const 
         BAKSHEESH_GIFT_QUINTUPLE_ROUND(state[2], state[0], state[3], state[1], rkey + 104);
         BAKSHEESH_GIFT_QUINTUPLE_ROUND(state[3], state[2], state[1], state[0], rkey + 124);
         
-        // Final state permutation (from existing implementation)
+        // Final state permutation
         tmp = state[0];
         state[0] = state[1];
         state[1] = state[3];

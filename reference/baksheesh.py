@@ -1,47 +1,22 @@
-"""
-BAKSHEESH reference implementation (GIFT heritage).
-
-The bit permutation is written in the convention of the supplementary material of Peng, Liu and Sun, https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH (the equivalent GIFT-128 form is in baksheesh_gift.py). The test vectors are those of the specification.
-"""
+"""BAKSHEESH reference implementation (GIFT heritage); bit permutation as in https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH."""
 
 from __future__ import annotations
 
 from typing import Iterable, List, Sequence
 
-# S-box (GIFT-heritage): 306DB58ECF924A71
+# SBox 306DB58ECF924A71
 LS_sbox = (3, 0, 6, 13, 11, 5, 8, 14, 12, 15, 9, 2, 4, 10, 7, 1)
 LS_inv_sbox = (1, 15, 11, 0, 12, 5, 2, 14, 6, 10, 13, 4, 8, 3, 7, 9)
 
-# Bit permutation, in the convention of https://github.com/SunLing134340/Supplementary_Material_BAKSHEESH
-PLAYER = (
-    96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35,
-    100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39,
-    104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43,
-    108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47,
-    112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51,
-    116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55,
-    120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59,
-    124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63,
-)
+# Bit permutation
+PLAYER = (96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35, 100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39, 104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43, 108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47, 112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51, 116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55, 120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59, 124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63)
 
-INV_PLAYER = (
-    12, 9, 6, 3, 28, 25, 22, 19, 44, 41, 38, 35, 60, 57, 54, 51,
-    76, 73, 70, 67, 92, 89, 86, 83, 108, 105, 102, 99, 124, 121, 118, 115,
-    8, 5, 2, 15, 24, 21, 18, 31, 40, 37, 34, 47, 56, 53, 50, 63,
-    72, 69, 66, 79, 88, 85, 82, 95, 104, 101, 98, 111, 120, 117, 114, 127,
-    4, 1, 14, 11, 20, 17, 30, 27, 36, 33, 46, 43, 52, 49, 62, 59,
-    68, 65, 78, 75, 84, 81, 94, 91, 100, 97, 110, 107, 116, 113, 126, 123,
-    0, 13, 10, 7, 16, 29, 26, 23, 32, 45, 42, 39, 48, 61, 58, 55,
-    64, 77, 74, 71, 80, 93, 90, 87, 96, 109, 106, 103, 112, 125, 122, 119,
-)
+INV_PLAYER = (12, 9, 6, 3, 28, 25, 22, 19, 44, 41, 38, 35, 60, 57, 54, 51, 76, 73, 70, 67, 92, 89, 86, 83, 108, 105, 102, 99, 124, 121, 118, 115, 8, 5, 2, 15, 24, 21, 18, 31, 40, 37, 34, 47, 56, 53, 50, 63, 72, 69, 66, 79, 88, 85, 82, 95, 104, 101, 98, 111, 120, 117, 114, 127, 4, 1, 14, 11, 20, 17, 30, 27, 36, 33, 46, 43, 52, 49, 62, 59, 68, 65, 78, 75, 84, 81, 94, 91, 100, 97, 110, 107, 116, 113, 126, 123, 0, 13, 10, 7, 16, 29, 26, 23, 32, 45, 42, 39, 48, 61, 58, 55, 64, 77, 74, 71, 80, 93, 90, 87, 96, 109, 106, 103, 112, 125, 122, 119)
 
 # Round constants
-RC = (
-    2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31,
-    14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8,
-)
+RC = (2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8)
 
-# Tap positions for round constant addition
+# Round constant tap positions
 CONST_LOC = (11, 14, 16, 32, 64, 105)
 
 # Number of rounds
@@ -164,23 +139,23 @@ def _xor_words(a: Sequence[int], b: Sequence[int]) -> List[int]:
 
 
 def _add_round_constants_bits(bits: List[int], rc: int) -> None:
-    """Add round constant to specific bit positions."""
+    """Add round constant at tap positions."""
     for i, pos in enumerate(CONST_LOC):
         bits[pos] ^= (rc >> i) & 1
 
 
 def _apply_sbox_layer(state: Sequence[int]) -> List[int]:
-    """Apply S-box to all nibbles."""
+    """Apply SBox to all nibbles."""
     return [LS_sbox[n] for n in state]
 
 
 def _apply_inv_sbox_layer(state: Sequence[int]) -> List[int]:
-    """Apply inverse S-box to all nibbles."""
+    """Apply inverse SBox to all nibbles."""
     return [LS_inv_sbox[n] for n in state]
 
 
 def _post_process_words(words: Sequence[int]) -> List[int]:
-    """Reverse the nibble order of the final state (published ciphertext convention)."""
+    """Reverse nibble order of final state (ciphertext convention)."""
     out: List[int] = []
     for group in range(8):
         src = words[7 - group]
@@ -206,7 +181,7 @@ def _invert_post_process_words(words: Sequence[int]) -> List[int]:
 
 
 def _expand_subkeys(key: Sequence[int], rounds: int = N_ROUNDS) -> List[List[int]]:
-    """Expand the key schedule for all rounds (rotation in the word-packed layout)."""
+    """Expand round keys (rotation in word-packed layout)."""
     if rounds > len(RC):
         raise ValueError(f"Requested {rounds} rounds but only {len(RC)} round constants")
     current = _nibbles_to_words(key)
@@ -220,17 +195,7 @@ def _expand_subkeys(key: Sequence[int], rounds: int = N_ROUNDS) -> List[List[int
 
 
 def encrypt(key: Sequence[int], pt: Sequence[int], no_of_rounds: int = N_ROUNDS) -> List[int]:
-    """
-    Encrypt plaintext with BAKSHEESH.
-    
-    Args:
-        key: 32 nibbles (128 bits)
-        pt: 32 nibbles (128 bits)
-        no_of_rounds: Number of rounds (default: 35)
-        
-    Returns:
-        Ciphertext as 32 nibbles
-    """
+    """Encrypt 32 plaintext nibbles under 32 key nibbles."""
     _ensure_length(key, 32, "Key")
     _ensure_length(pt, 32, "Plaintext")
     if no_of_rounds > len(RC):
@@ -254,17 +219,7 @@ def encrypt(key: Sequence[int], pt: Sequence[int], no_of_rounds: int = N_ROUNDS)
 
 
 def decrypt(key: Sequence[int], ct: Sequence[int], no_of_rounds: int = N_ROUNDS) -> List[int]:
-    """
-    Decrypt ciphertext with BAKSHEESH.
-    
-    Args:
-        key: 32 nibbles (128 bits)
-        ct: 32 nibbles (128 bits)
-        no_of_rounds: Number of rounds (default: 35)
-        
-    Returns:
-        Plaintext as 32 nibbles
-    """
+    """Decrypt 32 ciphertext nibbles under 32 key nibbles."""
     _ensure_length(key, 32, "Key")
     _ensure_length(ct, 32, "Ciphertext")
     if no_of_rounds > len(RC):
@@ -299,7 +254,7 @@ def hex_to_nibbles(hex_str: str) -> List[int]:
 
 
 if __name__ == '__main__':
-    # Test vectors of the specification
+    # Test vectors
     TEST_VECTORS = [
         {
             'plaintext': '00000000000000000000000000000000',

@@ -1,12 +1,8 @@
-"""
-BAKSHEESH Zorro with:
-1. Zorro 3-bit S-box on (x2, x1, x0)
-2. T4 4-bit S-box on (x3, z2, z1, z0)
-"""
+"""BAKSHEESH (ZORRO heritage): 3-bit SBox on (x2, x1, x0), then T4 on (x3, z2, z1, z0) of each nibble."""
 
 from typing import List, Sequence
 
-# 3-bit S-box (derived from bits [3:1] of BAKSHEESH outputs)
+# 3-bit SBox
 SBOX_3BIT = [1, 0, 3, 6, 5, 2, 4, 7]
 
 # T4: 4x4 binary matrix (linear transformation over GF(2)), applied per nibble
@@ -18,40 +14,24 @@ T4 = [
     [1, 0, 1, 1],  # y0 = x3 ⊕ z1 ⊕ z0
 ]
 
-# Bit-permutation (Canonical/C++ version)
-player = (
-    96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35,
-    100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39,
-    104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43,
-    108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47,
-    112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51,
-    116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55,
-    120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59,
-    124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63,
-)
+# Bit permutation
+player = (96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35, 100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39, 104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43, 108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47, 112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51, 116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55, 120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59, 124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63)
 
 # Round constants
-RC = (
-    2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31,
-    14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8,
-)
+RC = (2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8)
 const_loc = (11, 14, 16, 32, 64, 105)
 
 N_rounds = 35
 
 
 def apply_two_stage_sbox(nibble: int) -> int:
-    """
-    Two-stages:
-    1. Apply 3-bit S-box to (x2, x1, x0) to get (z2, z1, z0)
-    2. Apply the 4x4 binary T4 matrix (linear transformation over GF(2))
-    """
+    """Apply 3-bit SBox to (x2, x1, x0), then T4."""
     x0 = (nibble >> 0) & 1
     x1 = (nibble >> 1) & 1
     x2 = (nibble >> 2) & 1
     x3 = (nibble >> 3) & 1
     
-    # Stage 1: Apply 3-bit S-box to lower 3 bits
+    # Stage 1: Apply 3-bit SBox to lower 3 bits
     inp_3bit = (x2 << 2) | (x1 << 1) | x0
     s3_out = SBOX_3BIT[inp_3bit]
     
@@ -171,7 +151,7 @@ def add_round_constants_bits(bits: List[int], rc: int) -> None:
 
 
 def apply_sbox_layer(state: Sequence[int]) -> List[int]:
-    """Apply two-stage S-box to all nibbles"""
+    """Apply two-stage SBox to all nibbles."""
     return [apply_two_stage_sbox(n) for n in state]
 
 
@@ -239,7 +219,7 @@ def hex_to_nibbles(hex_str: str) -> List[int]:
 if __name__ == '__main__':
     print("=" * 60)
     
-    # Test vectors 
+    # Test vectors
     test_vectors = [
         {
             'plaintext': '00000000000000000000000000000000',
