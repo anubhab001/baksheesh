@@ -1,8 +1,6 @@
 /*
- * BAKSHEESH-GIFT Heritage Fixslice Implementation
- * 
- * Optimized fixslice implementation using correct BAKSHEESH S-box from existing implementation
- * This uses the GIFT heritage S-box structure (4-bit) with BAKSHEESH specifications
+ * BAKSHEESH (GIFT heritage) fixsliced implementation
+ * Packing, unpacking, macros and quintuple round adapted from "Fixslicing: A New GIFT Representation" by Adomnicai, Najm and Peyrin (https://eprint.iacr.org/2020/412) and https://github.com/aadomn/gift.
  */
 
 #ifndef BAKSHEESH_GIFT_FIXSLICE_H
@@ -13,7 +11,7 @@
 typedef uint32_t u32;
 typedef uint8_t u8;
 
-// Bit manipulation macros from existing BAKSHEESH fixslice implementation
+// Macros of the GIFT fixsliced code
 #define ROR(x, y) (((x) >> (y)) | ((x) << (32 - (y))))
 #define BYTE_ROR_2(x) ((((x) >> 2) & 0x3f3f3f3f) | (((x)&0x03030303) << 6))
 #define BYTE_ROR_4(x) ((((x) >> 4) & 0x0f0f0f0f) | (((x)&0x0f0f0f0f) << 4))
@@ -31,8 +29,7 @@ typedef uint8_t u8;
     a ^= (tmp << n); \
 } while(0)
 
-// BAKSHEESH S-box (4-bit) from the existing fixslice implementation
-// This is the correct S-box for BAKSHEESH (not GIFT's S-box)
+// BAKSHEESH SBox 306DB58ECF924A71
 #define BAKSHEESH_SBOX(s0, s1, s2, s3) do { \
     u32 t; \
     t = s1 | s0; \
@@ -48,7 +45,7 @@ typedef uint8_t u8;
     s1 = ~s1; \
 } while(0)
 
-// BAKSHEESH-GIFT quintuple round - exact copy from working implementation
+// BAKSHEESH-GIFT quintuple round
 #define BAKSHEESH_GIFT_QUINTUPLE_ROUND(s0, s1, s2, s3, rkey) do { \
     BAKSHEESH_SBOX(s0, s1, s2, s3); \
     s2 = NIBBLE_ROR_1(s2); \

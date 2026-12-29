@@ -1,26 +1,15 @@
 /*
- * BAKSHEESH-GIFT Heritage Fixslice Implementation
- * 
- * Optimized implementation using correct BAKSHEESH S-box
+ * BAKSHEESH (GIFT heritage) fixsliced implementation
+ * Packing, unpacking, macros and quintuple round adapted from "Fixslicing: A New GIFT Representation" by Adomnicai, Najm and Peyrin (https://eprint.iacr.org/2020/412) and https://github.com/aadomn/gift.
  */
 
 #include "baksheesh_gift_fixslice.h"
 
-// Round constants for BAKSHEESH (same as in existing implementation)
+// Round constants
 int baksheesh_rconst[35] = {2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8};
 
-// Reverse the 32-nibble order of a 16-byte value to match the BAKSHEESH byte convention
-static void baksheesh_reverse_nibbles(const u8* in, u8* out) {
-    for (int k = 0; k < 16; k++) {
-        u8 b = in[15 - k];
-        out[k] = ((b & 0x0f) << 4) | ((b >> 4) & 0x0f);
-    }
-}
-
-// Packing function (input is reversed into the spec nibble order first)
-void baksheesh_gift_packing(u32* state, const u8* raw) {
-    u8 input[16];
-    baksheesh_reverse_nibbles(raw, input);
+// Packing function (input[0] is the most significant byte)
+void baksheesh_gift_packing(u32* state, const u8* input) {
     state[0] = (input[6] << 24) | (input[7] << 16) | (input[14] << 8) | input[15];
     state[1] = (input[4] << 24) | (input[5] << 16) | (input[12] << 8) | input[13];
     state[2] = (input[2] << 24) | (input[3] << 16) | (input[10] << 8) | input[11];
@@ -43,7 +32,7 @@ void baksheesh_gift_packing(u32* state, const u8* raw) {
     SWAPMOVE(state[2], state[3], 0x0f000f00, 4);
 }
 
-// Unpacking function - exact copy from working implementation
+// Unpacking function
 void baksheesh_gift_unpacking(u8* output, u32* state) {
     SWAPMOVE(state[2], state[3], 0x0f000f00, 4);
     SWAPMOVE(state[1], state[3], 0x00f000f0, 8);
@@ -79,7 +68,7 @@ void baksheesh_gift_unpacking(u8* output, u32* state) {
     output[15] = state[0] & 0xff;
 }
 
-// BAKSHEESH-GIFT ECB encryption - adapted from working implementation  
+// BAKSHEESH-GIFT ECB encryption
 int baksheesh_gift_encrypt_ecb(u8* ctext, const u8* ptext, u32 ptext_len, const u32* rkey) {
     u32 tmp, state[4];
     
@@ -101,7 +90,7 @@ int baksheesh_gift_encrypt_ecb(u8* ctext, const u8* ptext, u32 ptext_len, const 
         BAKSHEESH_GIFT_QUINTUPLE_ROUND(state[2], state[0], state[3], state[1], rkey + 104);
         BAKSHEESH_GIFT_QUINTUPLE_ROUND(state[3], state[2], state[1], state[0], rkey + 124);
         
-        // Final state permutation (from existing implementation)
+        // Final state permutation
         tmp = state[0];
         state[0] = state[1];
         state[1] = state[3];
@@ -116,25 +105,14 @@ int baksheesh_gift_encrypt_ecb(u8* ctext, const u8* ptext, u32 ptext_len, const 
     return 0;
 }
 
-// Rotate the 128-bit key left by one bit in the nibble packing (each group of 4 nibbles
-// forms a 16-bit word, LSB first)
+// One-bit cyclic right rotation of the 128-bit key (key[0] is the most significant byte)
 static void baksheesh_gift_key_rotate(u8* key) {
-    u8 tmp[128], buf[128];
-    for (int g = 0; g < 8; g++) {
-        u32 w = ((u32)key[4*g] << 12) | ((u32)key[4*g+1] << 8) | ((u32)key[4*g+2] << 4) | (u32)key[4*g+3];
-        for (int s = 0; s < 16; s++) tmp[16*g + s] = (w >> s) & 1;
-    }
-    for (int i = 0; i < 127; i++) buf[i] = tmp[i+1];
-    buf[127] = tmp[0];
-    for (int g = 0; g < 8; g++) {
-        u32 w = 0;
-        for (int s = 0; s < 16; s++) w |= ((u32)buf[16*g + s]) << s;
-        key[4*g] = (w >> 12) & 0xf; key[4*g+1] = (w >> 8) & 0xf;
-        key[4*g+2] = (w >> 4) & 0xf; key[4*g+3] = w & 0xf;
-    }
+    u8 low = key[15] & 1;
+    for (int i = 15; i > 0; i--) key[i] = (u8)((key[i] >> 1) | ((key[i-1] & 1) << 7));
+    key[0] = (u8)((key[0] >> 1) | (low << 7));
 }
 
-// Round-constant tap positions (bit index, MSB first within each nibble)
+// Round-constant tap positions (4i + 3 - j for bit j of nibble i, nibble 0 the least significant)
 static const int baksheesh_gift_rc_loc[6] = {11, 14, 16, 32, 64, 105};
 
 // Fold round constant RC[r] into a 16-byte round-key value at the tap positions
@@ -142,7 +120,7 @@ static void baksheesh_gift_fold_rc(u8* sk, int r) {
     for (int j = 0; j < 6; j++) {
         if ((baksheesh_rconst[r] >> j) & 1) {
             int p = baksheesh_gift_rc_loc[j];
-            int n = p / 4, b = 3 - (p % 4);
+            int n = 31 - (p / 4), b = 3 - (p % 4);
             sk[n / 2] ^= 1 << ((n & 1) ? b : b + 4);
         }
     }
@@ -160,25 +138,24 @@ static void baksheesh_gift_rearrange(u8 SubKey[36][16]) {
     for (int i = 0; i < 35; i++) {
         u8 tmp[32], nb[32];
         for (int j = 0; j < 16; j++) {
-            tmp[31 - (2*j)] = (SubKey[i+1][j] >> 4) & 0xf;
-            tmp[31 - (2*j+1)] = SubKey[i+1][j] & 0xf;
+            tmp[2*j] = (SubKey[i+1][j] >> 4) & 0xf;
+            tmp[2*j+1] = SubKey[i+1][j] & 0xf;
         }
         for (int j = 0; j < 32; j++) nb[j] = tmp[ord[i%5][j]];
         for (int j = 0; j < 16; j++)
-            SubKey[i+1][j] = (nb[31 - (2*j)] << 4) | (nb[31 - (2*j+1)] & 0xf);
+            SubKey[i+1][j] = (nb[2*j] << 4) | (nb[2*j+1] & 0xf);
     }
 }
 
 // BAKSHEESH-GIFT key schedule: expand the 128-bit key into rkey[144] for the fixslice encrypt
 void baksheesh_gift_keyschedule(const u8* key, u32* rkey) {
-    u8 SubKey[36][16], nibs[32];
-    for (int k = 0; k < 16; k++) { nibs[2*k] = key[k] >> 4; nibs[2*k+1] = key[k] & 0xf; }
+    u8 SubKey[36][16];
     for (int k = 0; k < 16; k++) SubKey[0][k] = key[k];
     for (int r = 0; r < 35; r++) {
-        baksheesh_gift_key_rotate(nibs);
-        for (int k = 0; k < 16; k++) SubKey[r+1][k] = (nibs[2*k] << 4) | nibs[2*k+1];
-        baksheesh_gift_fold_rc(SubKey[r+1], r);
+        for (int k = 0; k < 16; k++) SubKey[r+1][k] = SubKey[r][k];
+        baksheesh_gift_key_rotate(SubKey[r+1]);
     }
+    for (int r = 0; r < 35; r++) baksheesh_gift_fold_rc(SubKey[r+1], r);
     baksheesh_gift_rearrange(SubKey);
     for (int i = 0; i < 36; i++) baksheesh_gift_packing(&rkey[i*4], SubKey[i]);
 }

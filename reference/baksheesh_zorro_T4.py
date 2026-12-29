@@ -1,12 +1,10 @@
-"""
-BAKSHEESH Zorro with:
-1. Zorro 3-bit S-box on (x2, x1, x0)
-2. T4 4-bit S-box on (x3, z2, z1, z0)
-"""
+"""BAKSHEESH (ZORRO heritage): 3-bit SBox on (x2, x1, x0), then T4 on (x3, z2, z1, z0) of each nibble."""
 
+import os
+import sys
 from typing import List, Sequence
 
-# 3-bit S-box (derived from bits [3:1] of BAKSHEESH outputs)
+# 3-bit SBox
 SBOX_3BIT = [1, 0, 3, 6, 5, 2, 4, 7]
 
 # T4: 4x4 binary matrix (linear transformation over GF(2)), applied per nibble
@@ -18,40 +16,24 @@ T4 = [
     [1, 0, 1, 1],  # y0 = x3 ⊕ z1 ⊕ z0
 ]
 
-# Bit-permutation (Canonical/C++ version)
-player = (
-    96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35,
-    100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39,
-    104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43,
-    108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47,
-    112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51,
-    116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55,
-    120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59,
-    124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63,
-)
+# Bit permutation
+player = (96, 65, 34, 3, 64, 33, 2, 99, 32, 1, 98, 67, 0, 97, 66, 35, 100, 69, 38, 7, 68, 37, 6, 103, 36, 5, 102, 71, 4, 101, 70, 39, 104, 73, 42, 11, 72, 41, 10, 107, 40, 9, 106, 75, 8, 105, 74, 43, 108, 77, 46, 15, 76, 45, 14, 111, 44, 13, 110, 79, 12, 109, 78, 47, 112, 81, 50, 19, 80, 49, 18, 115, 48, 17, 114, 83, 16, 113, 82, 51, 116, 85, 54, 23, 84, 53, 22, 119, 52, 21, 118, 87, 20, 117, 86, 55, 120, 89, 58, 27, 88, 57, 26, 123, 56, 25, 122, 91, 24, 121, 90, 59, 124, 93, 62, 31, 92, 61, 30, 127, 60, 29, 126, 95, 28, 125, 94, 63)
 
 # Round constants
-RC = (
-    2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31,
-    14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8,
-)
+RC = (2, 33, 16, 9, 36, 19, 40, 53, 26, 13, 38, 51, 56, 61, 62, 31, 14, 7, 34, 49, 24, 45, 54, 59, 28, 47, 22, 43, 20, 11, 4, 3, 32, 17, 8)
 const_loc = (11, 14, 16, 32, 64, 105)
 
 N_rounds = 35
 
 
 def apply_two_stage_sbox(nibble: int) -> int:
-    """
-    Two-stages:
-    1. Apply 3-bit S-box to (x2, x1, x0) to get (z2, z1, z0)
-    2. Apply the 4x4 binary T4 matrix (linear transformation over GF(2))
-    """
+    """Apply 3-bit SBox to (x2, x1, x0), then T4."""
     x0 = (nibble >> 0) & 1
     x1 = (nibble >> 1) & 1
     x2 = (nibble >> 2) & 1
     x3 = (nibble >> 3) & 1
     
-    # Stage 1: Apply 3-bit S-box to lower 3 bits
+    # Stage 1: Apply 3-bit SBox to lower 3 bits
     inp_3bit = (x2 << 2) | (x1 << 1) | x0
     s3_out = SBOX_3BIT[inp_3bit]
     
@@ -127,14 +109,6 @@ def words_to_bits(words: Sequence[int]) -> List[int]:
     return bits
 
 
-def words_to_bits_lsb(words: Sequence[int]) -> List[int]:
-    bits: List[int] = []
-    for word in words:
-        for shift in range(16):
-            bits.append((word >> shift) & 1)
-    return bits
-
-
 def bits_to_words(bits: Sequence[int]) -> List[int]:
     if len(bits) != 128:
         raise ValueError("Word conversion expects exactly 128 bits")
@@ -144,19 +118,6 @@ def bits_to_words(bits: Sequence[int]) -> List[int]:
         word = 0
         for offset in range(16):
             word = (word << 1) | bits[base + offset]
-        words.append(word)
-    return words
-
-
-def bits_to_words_lsb(bits: Sequence[int]) -> List[int]:
-    if len(bits) != 128:
-        raise ValueError("Word conversion expects exactly 128 bits")
-    words: List[int] = []
-    for group in range(8):
-        base = 16 * group
-        word = 0
-        for offset in range(16):
-            word |= bits[base + offset] << offset
         words.append(word)
     return words
 
@@ -171,32 +132,19 @@ def add_round_constants_bits(bits: List[int], rc: int) -> None:
 
 
 def apply_sbox_layer(state: Sequence[int]) -> List[int]:
-    """Apply two-stage S-box to all nibbles"""
+    """Apply two-stage SBox to all nibbles."""
     return [apply_two_stage_sbox(n) for n in state]
-
-
-def post_process_words(words: Sequence[int]) -> List[int]:
-    out: List[int] = []
-    for group in range(8):
-        src = words[7 - group]
-        word = 0
-        for sbox in range(4):
-            nib = (src >> (4 * sbox)) & 0xF
-            word |= nib << (4 * (3 - sbox))
-        out.append(word)
-    return out
 
 
 def expand_subkeys(key: Sequence[int], rounds: int = N_rounds) -> List[List[int]]:
     if rounds > len(RC):
         raise ValueError(f"Requested {rounds} rounds but only {len(RC)} round constants")
-    current = nibbles_to_words(key)
-    subkeys = [current[:]]
+    nibbles = list(key)
+    subkeys = [nibbles_to_words(nibbles)]
     for _ in range(rounds):
-        bits = words_to_bits_lsb(current)
-        bits = bits[1:] + bits[:1]  # One-bit cyclic right rotation of the value; the array is LSB-first, so the array shifts left
-        current = bits_to_words_lsb(bits)
-        subkeys.append(current[:])
+        # One-bit cyclic right rotation of the 128-bit key (nibbles[0] is the least significant nibble)
+        nibbles = [(nibbles[i] >> 1) | ((nibbles[(i + 1) % 32] & 1) << 3) for i in range(32)]
+        subkeys.append(nibbles_to_words(nibbles))
     return subkeys
 
 
@@ -221,77 +169,32 @@ def encrypt(key: Sequence[int], pt: Sequence[int], no_of_rounds: int = N_rounds)
         state_words = bits_to_words(bits)
 
     state_words = xor_words(state_words, subkeys[no_of_rounds])
-    cipher_words = post_process_words(state_words)
-    return words_to_nibbles(cipher_words)
+    return words_to_nibbles(state_words)
 
 
 def pretty_print(x: Sequence[int]) -> str:
-    return ''.join(f"{xx:x}" for xx in x)
+    return ''.join(f"{xx:x}" for xx in reversed(x))
 
 
 def hex_to_nibbles(hex_str: str) -> List[int]:
-    """Convert hex string to nibble list (character by character)."""
+    """Convert hex string to nibble list, least significant nibble first."""
     if len(hex_str) != 32:
         raise ValueError("Hex string must be 32 characters (128 bits)")
-    return [int(char, 16) for char in hex_str]
+    return [int(char, 16) for char in reversed(hex_str)]
+
+
+def load_test_cases() -> list:
+    """Read (key, plaintext, ciphertext) from testcases.md."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'testcases.md')
+    with open(path) as f:
+        rows = [[c.strip() for c in line.split('|')[2:5]] for line in f if line.startswith('|')]
+        return [tuple(r) for r in rows if len(r) == 3 and all(len(c) == 32 for c in r)]
 
 
 if __name__ == '__main__':
     print("=" * 60)
     
-    # Test vectors 
-    test_vectors = [
-        {
-            'plaintext': '00000000000000000000000000000000',
-            'key': '00000000000000000000000000000000',
-            'expected': 'c002be5e64c78a72ab9a3439518352aa'
-        },
-        {
-            'plaintext': '00000000000000000000000000000007',
-            'key': '00000000000000000000000000000000',
-            'expected': '1ba3363734c09a29f67c23bbb2cccc05'
-        },
-        {
-            'plaintext': '70000000000000000000000000000000',
-            'key': '00000000000000000000000000000000',
-            'expected': '6f7d7746eaf0d97a154079f6bd846438'
-        },
-        {
-            'plaintext': '44444444444444444444444444444444',
-            'key': '00000000000000000000000000000000',
-            'expected': '7ad3303667b2af6deef434dd110d7fb8'
-        },
-        {
-            'plaintext': '11111111111111111111111111111111',
-            'key': 'ffffffffffffffffffffffffffffffff',
-            'expected': '806f0cf45b94f0370206975fe78ac10f'
-        },
-        {
-            'plaintext': '789a789a789a789a789a789a789a789a',
-            'key': '76543210032032032032032032032032',
-            'expected': 'f568e4e628f723ee6d5fbacccf811523'
-        },
-        {
-            'plaintext': 'b6e4789ab6e4789ab6e4789ab6e4789a',
-            'key': '23023023023023023023023001234567',
-            'expected': '77acdeed645e49da25591bf5f32658a2'
-        },
-        {
-            'plaintext': 'e6517531abf63f3d7805e126943a081c',
-            'key': '5920effb52bc61e33a98425321e76915',
-            'expected': 'ea5e0713249400a86ec61bb6cdffb364'
-        },
-        {
-            'plaintext': '3325cfadce142135242f8e04752614ab',
-            'key': 'd9bb750877be6eebc339a2258c874fc9',
-            'expected': '2b599d496ee6938cec0bae00c4947b7d'
-        },
-        {
-            'plaintext': '57cf5777053928343047ebe8dbfc374f',
-            'key': '25798b6c2b24cd83281de76786213b86',
-            'expected': '62b9d55d799a3e784583e7377229a623'
-        },
-    ]
+    test_vectors = [{'key': k, 'plaintext': p, 'expected': c} for k, p, c in load_test_cases()]
     
     
     passed = 0
@@ -319,3 +222,4 @@ if __name__ == '__main__':
     print(f"\n{'=' * 60}")
     print(f"Result: {passed}/{len(test_vectors)} tests passed")
     print(f"{'=' * 60}")
+    sys.exit(0 if passed == len(test_vectors) else 1)
